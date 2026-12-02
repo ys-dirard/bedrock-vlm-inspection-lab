@@ -3,6 +3,8 @@
 - results/cost_by_article.png: 記事ごとの費用の記録（cost_by_article.csv の cost_usd を記事ごとに足す）と、上限 6 USD の線
 - results/bill_vs_records.png: 11月の請求 20.37 USD（Cost Explorer、2026-11-20 時点）の内訳と、予算 20 USD の線
   値は results/cost_by_article.md の「記録との突き合わせ」の表から写す（下の BILL）
+- results/bill_final_vs_records.png: 11月の確定の請求 32.73 USD（Cost Explorer、2026-12-02 取得）の内訳
+  値は results/bill_final.md の「記録との突き合わせ」の表から写す（下の BILL_FINAL）
 
 使い方（記事フォルダで）: uv run --no-project --with matplotlib python src/plot_costs.py
 """
@@ -38,6 +40,16 @@ BILL = [
     ("使っていない公開 IPv4 アドレス", 1.09, MAGENTA),
     ("そのほか", 0.14, GRAYFILL),
     ("税", 1.86, AQUA),
+]
+
+# bill_final.md「記録との突き合わせ」の表（USD）。合計 32.73
+BILL_FINAL = [
+    ("記事の検証の記録（28本、11月に実行）", 25.0259, BLUE),
+    ("LT のエージェント（Haiku 4.5）", 2.47, ORANGE),
+    ("結び付けられなかった分", 0.9036, YELLOW),
+    ("使っていない公開 IPv4 アドレス", 1.0920, MAGENTA),
+    ("Cost Explorer の API・RDS のバックアップ", 0.2502, GRAYFILL),
+    ("税", 2.99, AQUA),
 ]
 
 
@@ -101,13 +113,14 @@ def plot_per_article() -> None:
     plt.close(fig)
 
 
-def plot_bill() -> None:
-    total = sum(v for _, v, _ in BILL)
+def plot_bill(bill=BILL, title="11月の請求（Cost Explorer、2026-11-20 時点、税込み）の内訳",
+              out="bill_vs_records.png", xmax=22.5) -> None:
+    total = sum(v for _, v, _ in bill)
     fig, ax = plt.subplots(figsize=(8, 3.2), dpi=150)
     fig.patch.set_facecolor(SURFACE)
     style(ax)
     left = 0.0
-    for label, v, color in BILL:
+    for label, v, color in bill:
         ax.barh(0, v, left=left, height=0.5, color=color, edgecolor=SURFACE, linewidth=2, label=f"{label} {v:.2f}")
         if v >= 1.0:
             ax.text(left + v / 2, 0, f"{v:.2f}", ha="center", va="center",
@@ -117,14 +130,14 @@ def plot_bill() -> None:
     ax.text(BUDGET_MONTH - 0.1, 0.33, "月の予算 20 USD", ha="right", va="bottom", color=INK, fontsize=9)
     ax.text(total + 0.1, 0, f"{total:.2f}", ha="left", va="center", color=INK, fontsize=10, fontweight="bold")
     ax.set_yticks([])
-    ax.set_xlim(0, 22.5)
+    ax.set_xlim(0, xmax)
     ax.set_ylim(-0.5, 0.6)
     ax.set_xlabel("USD", color=INK2)
-    ax.set_title("11月の請求（Cost Explorer、2026-11-20 時点、税込み）の内訳", color=INK, loc="left", fontsize=11)
+    ax.set_title(title, color=INK, loc="left", fontsize=11)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.38), ncol=2, frameon=False, fontsize=9,
               labelcolor=INK)
     fig.tight_layout()
-    fig.savefig(RES / "bill_vs_records.png", facecolor=SURFACE, bbox_inches="tight", pad_inches=0.15)
+    fig.savefig(RES / out, facecolor=SURFACE, bbox_inches="tight", pad_inches=0.15)
     plt.close(fig)
 
 
@@ -132,4 +145,6 @@ if __name__ == "__main__":
     set_font()
     plot_per_article()
     plot_bill()
-    print("wrote", RES / "cost_by_article.png", RES / "bill_vs_records.png")
+    plot_bill(BILL_FINAL, "11月の確定の請求（Cost Explorer、2026-12-02 取得、税込み）の内訳",
+              "bill_final_vs_records.png", 36.0)
+    print("wrote", RES / "cost_by_article.png", RES / "bill_vs_records.png", RES / "bill_final_vs_records.png")
